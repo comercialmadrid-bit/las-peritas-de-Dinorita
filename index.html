@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Las peritas de Dinorita🖤</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4ade80" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Manifest PWA -->
+  <link rel="manifest" href='data:application/manifest+json,{
+    "name":"Las peritas de Dinorita🖤",
+    "short_name":"Peritas",
+    "start_url":"./",
+    "display":"standalone",
+    "background_color":"#022c22",
+    "theme_color":"#4ade80"
+  }'>
+
+  <style>
+    body {
+      background: radial-gradient(circle at top, #1f2937 0, #020617 55%);
+      color: #f9fafb;
+      font-family: system-ui, sans-serif;
+    }
+
+    .fade-out {
+      animation: fadeOut 0.7s forwards ease-out;
+    }
+    @keyframes fadeOut {
+      0% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.7); }
+      100% { opacity: 0; transform: scale(0.3); }
+    }
+
+    .fall {
+      animation: fallAnim 0.45s ease-in;
+    }
+    @keyframes fallAnim {
+      0% { transform: translateY(-50px); opacity: 0.3; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+
+    #board button {
+      margin: 0;
+      padding: 0;
+      line-height: 1;
+    }
+
+    .fuse-container {
+      position: relative;
+      overflow: hidden;
+      border-radius: 9999px;
+    }
+    .fuse-bar {
+      height: 100%;
+      background: linear-gradient(to right, #f97316, #facc15, #f97316);
+      transition: width 0.3s linear;
+    }
+
+    .level-node {
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      margin: 4px;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex items-center justify-center">
+
+  <div class="max-w-4xl w-full px-4 py-6">
+    <div class="bg-slate-900/80 border border-emerald-500/40 rounded-3xl shadow-2xl p-6 md:p-8 relative overflow-hidden">
+
+      <!-- Overlay -->
+      <div id="overlay"
+           class="hidden absolute inset-0 bg-black/80 flex flex-col items-center justify-center text-center z-20">
+        <h2 id="overlayTitle" class="text-3xl md:text-4xl font-extrabold mb-2"></h2>
+        <p id="overlayMessage" class="mb-4 text-sm md:text-base text-emerald-100"></p>
+        <button id="overlayBtn"
+                class="px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-semibold text-sm">
+          Continuar
+        </button>
+      </div>
+
+      <header class="flex flex-col gap-4 mb-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h1 class="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-emerald-300 via-lime-300 to-emerald-500 bg-clip-text text-transparent">
+              Las peritas de Dinorita🖤
+            </h1>
+            <p class="text-sm text-emerald-100/80 mt-1">
+              Junta frutas, supera niveles y evita que la bomba explote.
+            </p>
+          </div>
+
+          <div class="flex flex-col items-end gap-1 text-xs">
+            <div class="flex gap-4">
+              <div class="text-right">
+                <div class="uppercase tracking-wide text-emerald-300/80">Nivel</div>
+                <div id="level" class="text-xl font-bold text-emerald-300">1 / 50</div>
+              </div>
+              <div class="text-right">
+                <div class="uppercase tracking-wide text-emerald-300/80">Puntuación</div>
+                <div id="score" class="text-xl font-bold text-emerald-300">0</div>
+              </div>
+              <div class="text-right">
+                <div class="uppercase tracking-wide text-emerald-300/80">Combinaciones</div>
+                <div id="combos" class="text-xl font-bold text-emerald-300">0 / 25</div>
+              </div>
+            </div>
+            <button id="resetBtn"
+                    class="mt-1 text-[11px] px-3 py-1 rounded-full border border-emerald-400/60 text-emerald-100 hover:bg-emerald-500/10">
+              Reiniciar desde nivel 1
+            </button>
+          </div>
+        </div>
+
+        <!-- Bomba -->
+        <div class="flex items-center gap-3">
+          <div class="flex-1">
+            <div class="flex justify-between text-[11px] text-amber-200 mb-1">
+              <span>Tiempo restante</span>
+              <span id="timeLabel">120 s</span>
+            </div>
+            <div class="fuse-container w-full h-4 bg-slate-800 border border-amber-500/60">
+              <div id="fuseBar" class="fuse-bar w-full"></div>
+            </div>
+          </div>
+          <div class="text-3xl md:text-4xl">💣</div>
+        </div>
+
+        <!-- Mapa de progreso -->
+        <div class="mt-3">
+          <div class="text-[11px] text-emerald-200 mb-1">Mapa de progreso</div>
+          <div id="levelMap"
+               class="flex flex-wrap gap-1 bg-slate-900/70 border border-emerald-500/30 rounded-2xl p-2 max-h-28 overflow-y-auto">
+          </div>
+        </div>
+      </header>
+
+      <main class="flex flex-col md:flex-row gap-6 mt-2">
+        <div class="flex-1 flex justify-center">
+          <div id="board"
+               class="grid grid-cols-8 grid-rows-8 bg-slate-800/80 p-1 rounded-2xl border border-emerald-500/40 select-none">
+          </div>
+        </div>
+
+        <aside class="md:w-64 bg-slate-900/70 border border-emerald-500/30 rounded-2xl p-4 text-xs text-emerald-50 space-y-3">
+          <h2 class="text-sm font-semibold text-emerald-300">Cómo jugar</h2>
+          <ul class="list-disc list-inside space-y-1">
+            <li>Toca una fruta y luego otra adyacente para intercambiarlas.</li>
+            <li>Si forman 3 o más iguales, se eliminan.</li>
+            <li>4 frutas en una combinación puntúan <strong>doble</strong>.</li>
+            <li>5 o más frutas en una combinación puntúan <strong>triple</strong>.</li>
+            <li>Tienes <strong>120 segundos</strong> por nivel.</li>
+            <li>Haz <strong>25 combinaciones</strong> para superar el nivel.</li>
+            <li>La música “Para Elisa” empieza sola al primer toque.</li>
+            <li>Tu progreso de nivel se guarda automáticamente.</li>
+          </ul>
+        </aside>
+      </main>
+
+    </div>
+  </div>
+
+  <script>
+    // -----------------------------
+    // CONFIGURACIÓN GENERAL
+    // -----------------------------
+    const rows = 8;
+    const cols = 8;
+    const totalLevels = 50;
+    const combosPerLevel = 25;
+    const levelTimeSeconds = 120;
+    const STORAGE_KEY_LEVEL = "peritas_current_level";
+
+    const allFruits = ["🍐","🍎","🍌","🍇","🍊","🍉","🍓","🥝","🍒","🍍","🥭"];
+    let currentFruits = [];
+
+    const boardElement = document.getElementById("board");
+    const scoreElement = document.getElementById("score");
+    const levelElement = document.getElementById("level");
+    const combosElement = document.getElementById("combos");
+    const resetBtn = document.getElementById("resetBtn");
+    const overlay = document.getElementById("overlay");
+    const overlayTitle = document.getElementById("overlayTitle");
+    const overlayMessage = document.getElementById("overlayMessage");
+    const overlayBtn = document.getElementById("overlayBtn");
+    const fuseBar = document.getElementById("fuseBar");
+    const timeLabel = document.getElementById("timeLabel");
+    const levelMapElement = document.getElementById("levelMap");
+
+    let board = [];
+    let score = 0;
+    let level = 1;
+    let combosThisLevel = 0;
+    let firstSelected = null;
+    let gameActive = true;
+
+    let timerInterval = null;
+    let remainingTime = levelTimeSeconds;
+
+    // -----------------------------
+    // MAPA DE PROGRESO
+    // -----------------------------
+    function renderLevelMap(currentLevel) {
+      levelMapElement.innerHTML = "";
+      for (let i = 1; i <= totalLevels; i++) {
+        const node = document.createElement("div");
+        node.classList.add("level-node");
+        if (i < currentLevel) {
+          node.classList.add("bg-emerald-500", "text-slate-900");
+        } else if (i === currentLevel) {
+          node.classList.add("bg-yellow-300", "text-slate-900", "ring-2", "ring-emerald-400");
+        } else {
+          node.classList.add("bg-slate-700", "text-slate-300");
+        }
+        node.textContent = i;
+        levelMapElement.appendChild(node);
+      }
+    }
+
+    // -----------------------------
+    // TABLERO
+    // -----------------------------
+    function updateFruitSetForLevel() {
+      const baseTypes = 5;
+      const extra = Math.min(allFruits.length - baseTypes, Math.floor((level - 1) / 2));
+      currentFruits = allFruits.slice(0, baseTypes + extra);
+    }
+
+    function randomFruit() {
+      return currentFruits[Math.floor(Math.random() * currentFruits.length)];
+    }
+
+    function createBoard() {
+      board = [];
+      for (let r = 0; r < rows; r++) {
+        const row = [];
+        for (let c = 0; c < cols; c++) row.push(randomFruit());
+        board.push(row);
+      }
+    }
+
+    function renderBoard() {
+      boardElement.innerHTML = "";
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = document.createElement("button");
+          cell.className =
+            "w-10 h-10 md:w-12 md:h-12 flex items-center justify-center text-xl md:text-2xl rounded bg-slate-700/80 border border-slate-500/40";
+          cell.textContent = board[r][c];
+          cell.dataset.row = r;
+          cell.dataset.col = c;
+          cell.addEventListener("click", onCellClick);
+          boardElement.appendChild(cell);
+        }
+      }
+    }
+
+    function onCellClick(e) {
+      if (!gameActive) return;
+      startMusicOnce();
+
+      const cell = e.currentTarget;
+      const row = parseInt(cell.dataset.row);
+      const col = parseInt(cell.dataset.col);
+
+      if (!firstSelected) {
+        firstSelected = { row, col };
+        return;
+      }
+
+      if (firstSelected.row === row && firstSelected.col === col) {
+        firstSelected = null;
+        return;
+      }
+
+      if (isAdjacent(firstSelected, { row, col })) {
+        trySwap(firstSelected, { row, col });
+      }
+
+      firstSelected = null;
+    }
+
+    function isAdjacent(a, b) {
+      return Math.abs(a.row - b.row) + Math.abs(a.col - b.col) === 1;
+    }
+
+    function trySwap(a, b) {
+      swap(a, b);
+      const groups = findMatchGroups();
+      if (groups.length === 0) {
+        swap(a, b);
+      } else {
+        resolveMatches(groups);
+      }
+      renderBoard();
+    }
+
+    function swap(a, b) {
+      const temp = board[a.row][a.col];
+      board[a.row][a.col] = board[b.row][b.col];
+      board[b.row][b.col] = temp;
+    }
+
+    // -----------------------------
+    // MATCH-3 CON GRUPOS
+    // -----------------------------
+    function findMatchGroups() {
+      const groups = [];
+
+      // Horizontal
+      for (let r = 0; r < rows; r++) {
+        let count = 1;
+        for (let c = 1; c < cols; c++) {
+          if (board[r][c] === board[r][c - 1]) {
+            count++;
+          } else {
+            if (count >= 3) {
+              const cells = [];
+              for (let k = 0; k < count; k++) {
+                cells.push({ row: r, col: c - 1 - k });
+              }
+              groups.push(cells);
+            }
+            count = 1;
+          }
+        }
+        if (count >= 3) {
+          const cells = [];
+          for (let k = 0; k < count; k++) {
+            cells.push({ row: r, col: cols - 1 - k });
+          }
+          groups.push(cells);
+        }
+      }
+
+      // Vertical
+      for (let c = 0; c < cols; c++) {
+        let count = 1;
+        for (let r = 1; r < rows; r++) {
+          if (board[r][c] === board[r - 1][c]) {
+            count++;
+          } else {
+            if (count >= 3) {
+              const cells = [];
+              for (let k = 0; k < count; k++) {
+                cells.push({ row: r - 1 - k, col: c });
+              }
+              groups.push(cells);
+            }
+            count = 1;
+          }
+        }
+        if (count >= 3) {
+          const cells = [];
+          for (let k = 0; k < count; k++) {
+            cells.push({ row: rows - 1 - k, col: c });
+          }
+          groups.push(cells);
+        }
+      }
+
+      return groups;
+    }
+
+    async function resolveMatches(groups) {
+      if (!gameActive) return;
+
+      // Puntuación con multiplicadores por grupo
+      let gained = 0;
+      groups.forEach(group => {
+        const len = group.length;
+        let mult = 1;
+        if (len === 4) mult = 2;
+        else if (len >= 5) mult = 3;
+        gained += len * 10 * mult;
+      });
+      score += gained;
+      scoreElement.textContent = score;
+
+      // Cada grupo cuenta como una combinación
+      combosThisLevel += groups.length;
+      combosElement.textContent = combosThisLevel + " / " + combosPerLevel;
+
+      // Celdas únicas a eliminar
+      const uniqueMap = new Map();
+      groups.forEach(group => {
+        group.forEach(cell => {
+          const key = cell.row + "-" + cell.col;
+          uniqueMap.set(key, cell);
+        });
+      });
+      const uniqueCells = Array.from(uniqueMap.values());
+
+      // Animación gradual
+      uniqueCells.forEach(m => {
+        const index = m.row * cols + m.col;
+        const cell = boardElement.children[index];
+        if (cell) cell.classList.add("fade-out");
+      });
+
+      await new Promise(res => setTimeout(res, 650));
+
+      uniqueCells.forEach(m => board[m.row][m.col] = null);
+
+      dropFruits();
+      fillEmpty();
+
+      renderBoardWithFall();
+
+      const newGroups = findMatchGroups();
+      if (newGroups.length > 0) {
+        await new Promise(res => setTimeout(res, 200));
+        await resolveMatches(newGroups);
+      }
+
+      if (combosThisLevel >= combosPerLevel && gameActive) {
+        levelCompleted();
+      }
+    }
+
+    function dropFruits() {
+      for (let c = 0; c < cols; c++) {
+        let write = rows - 1;
+        for (let r = rows - 1; r >= 0; r--) {
+          if (board[r][c] !== null) {
+            board[write][c] = board[r][c];
+            if (write !== r) board[r][c] = null;
+            write--;
+          }
+        }
+      }
+    }
+
+    function fillEmpty() {
+      for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++)
+          if (board[r][c] === null) board[r][c] = randomFruit();
+    }
+
+    function renderBoardWithFall() {
+      boardElement.innerHTML = "";
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = document.createElement("button");
+          cell.className =
+            "w-10 h-10 md:w-12 md:h-12 flex items-center justify-center text-xl md:text-2xl rounded bg-slate-700/80 border border-slate-500/40 fall";
+          cell.textContent = board[r][c];
+          cell.dataset.row = r;
+          cell.dataset.col = c;
+          cell.addEventListener("click", onCellClick);
+          boardElement.appendChild(cell);
+        }
+      }
+    }
+
+    // -----------------------------
+    // NIVELES, TIEMPO Y GUARDADO
+    // -----------------------------
+    function startLevel(lvl) {
+      level = Math.max(1, Math.min(totalLevels, lvl));
+      combosThisLevel = 0;
+      combosElement.textContent = "0 / " + combosPerLevel;
+      levelElement.textContent = level + " / " + totalLevels;
+      gameActive = true;
+
+      renderLevelMap(level);
+      updateFruitSetForLevel();
+      createBoard();
+      renderBoard();
+
+      resetTimer();
+      startTimer();
+      saveCurrentLevel(level);
+    }
+
+    function resetTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      remainingTime = levelTimeSeconds;
+      updateTimeUI();
+    }
+
+    function startTimer() {
+      timerInterval = setInterval(() => {
+        if (!gameActive) {
+          clearInterval(timerInterval);
+          return;
+        }
+        remainingTime--;
+        if (remainingTime <= 0) {
+          remainingTime = 0;
+          updateTimeUI();
+          clearInterval(timerInterval);
+          missionFailed();
+        } else {
+          updateTimeUI();
+        }
+      }, 1000);
+    }
+
+    function updateTimeUI() {
+      timeLabel.textContent = remainingTime + " s";
+      fuseBar.style.width = (remainingTime / levelTimeSeconds * 100) + "%";
+    }
+
+    function levelCompleted() {
+      gameActive = false;
+      clearInterval(timerInterval);
+
+      if (level < totalLevels) {
+        const nextLevel = level + 1;
+        saveCurrentLevel(nextLevel);
+        showOverlay(
+          "Nivel superado",
+          "Has completado el nivel " + level + ". Prepárate para una misión más difícil.",
+          () => startLevel(nextLevel)
+        );
+      } else {
+        saveCurrentLevel(1);
+        showOverlay(
+          "¡Misión cumplida!",
+          "Has completado los 50 niveles de Las peritas de Dinorita🖤.",
+          () => startLevel(1)
+        );
+      }
+    }
+
+    function missionFailed() {
+      gameActive = false;
+      saveCurrentLevel(1);
+      showOverlay(
+        "💥 Misión Fallida",
+        "La bomba ha explotado. Puedes intentarlo de nuevo desde el nivel 1.",
+        () => startLevel(1)
+      );
+    }
+
+    function showOverlay(title, message, onContinue) {
+      overlayTitle.textContent = title;
+      overlayMessage.textContent = message;
+      overlay.classList.remove("hidden");
+      const handler = () => {
+        overlay.classList.add("hidden");
+        overlayBtn.removeEventListener("click", handler);
+        onContinue();
+      };
+      overlayBtn.addEventListener("click", handler);
+    }
+
+    function saveCurrentLevel(lvl) {
+      try {
+        localStorage.setItem(STORAGE_KEY_LEVEL, String(lvl));
+      } catch (e) {}
+    }
+
+    function loadSavedLevel() {
+      try {
+        const v = localStorage.getItem(STORAGE_KEY_LEVEL);
+        if (!v) return 1;
+        const n = parseInt(v, 10);
+        if (isNaN(n)) return 1;
+        return Math.max(1, Math.min(totalLevels, n));
+      } catch (e) {
+        return 1;
+      }
+    }
+
+    // -----------------------------
+    // MÚSICA: “Para Elisa” simplificada
+    // -----------------------------
+    let audioCtx = null;
+    let musicStarted = false;
+
+    function startMusicOnce() {
+      if (musicStarted) return;
+      musicStarted = true;
+      startMusic();
+    }
+
+    function startMusic() {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      const melody = [
+        "E5","D#5","E5","D#5","E5","B4","D5","C5","A4",
+        "C4","E4","A4","B4",
+        "E4","G#4","B4","C5"
+      ];
+
+      const tempo = 140;
+      const beat = 60 / tempo;
+
+      function freq(note) {
+        const A4 = 440;
+        const notes = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+        const m = note.match(/^([A-G]#?)(\d)$/);
+        const idx = notes.indexOf(m[1]);
+        const oct = parseInt(m[2]);
+        const semitones = (oct - 4) * 12 + (idx - notes.indexOf("A"));
+        return A4 * Math.pow(2, semitones / 12);
+      }
+
+      function loop() {
+        const start = audioCtx.currentTime;
+        let t = start;
+
+        melody.forEach(n => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+
+          o.type = "triangle";
+          o.frequency.value = freq(n);
+
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.18, t + 0.03);
+          g.gain.linearRampToValueAtTime(0.0001, t + beat);
+
+          o.connect(g).connect(audioCtx.destination);
+          o.start(t);
+          o.stop(t + beat + 0.05);
+
+          t += beat;
+        });
+
+        setTimeout(loop, (t - start) * 1000);
+      }
+
+      loop();
+    }
+
+    // -----------------------------
+    // SERVICE WORKER (PWA)
+    // -----------------------------
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      const swCode = `
+        self.addEventListener('install', e => self.skipWaiting());
+        self.addEventListener('activate', e => clients.claim());
+      `;
+      const blob = new Blob([swCode], { type: "text/javascript" });
+      navigator.serviceWorker.register(URL.createObjectURL(blob));
+    }
+
+    // -----------------------------
+    // INICIO
+    // -----------------------------
+    function resetGameToLevel1() {
+      score = 0;
+      scoreElement.textContent = score;
+      saveCurrentLevel(1);
+      startLevel(1);
+    }
+
+    resetBtn.addEventListener("click", resetGameToLevel1);
+
+    const initialLevel = loadSavedLevel();
+    score = 0;
+    scoreElement.textContent = score;
+    startLevel(initialLevel);
+  </script>
+
+</body>
+</html>
